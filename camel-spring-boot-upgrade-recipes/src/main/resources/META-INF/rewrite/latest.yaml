@@ -19,8 +19,9 @@ type: specs.openrewrite.org/v1beta/recipe
 name: org.apache.camel.upgrade.CamelSpringBootMigrationRecipe
 displayName: Migrate to Apache Camel Spring Boot @camel-latest-version@
 description: >- 
-  Migrate applications to Apache Camel Spring Boot @camel-latest-version@ and Spring Boot @spring-boot-version@
+  Migrate applications to Apache Camel Spring Boot @camel-latest-version@ and Spring Boot @spring-boot-version@.
 recipeList:
+  - org.apache.camel.upgrade.camel418_6.CamelMigrationRecipe
   - org.apache.camel.upgrade.camel418_3.CamelMigrationRecipe
   - org.apache.camel.upgrade.camel418_1.CamelMigrationRecipe
   - org.apache.camel.upgrade.camel418.CamelMigrationRecipe
@@ -41,22 +42,6 @@ recipeList:
   - org.apache.camel.upgrade.UpgradeToJava17
   - org.apache.camel.upgrade.JavaVersion17
   - org.apache.camel.upgrade.UpdateCamelSpringBootPropertiesAndYamlKeys
-  - org.openrewrite.maven.UpgradeDependencyVersion:
-      groupId: '*camel*'
-      artifactId: 'camel-spring-boot-bom'
-      newVersion: @camel-spring-boot-version@
-  - org.openrewrite.maven.UpgradeDependencyVersion:
-      groupId: 'org.apache.camel.springboot'
-      artifactId: 'spring-boot'
-      newVersion: @camel-spring-boot-version@
-  - org.openrewrite.maven.UpgradeDependencyVersion:
-      groupId: 'org.apache.camel.springboot'
-      artifactId: 'camel-spring-boot-dependencies'
-      newVersion: @camel-spring-boot-version@
-  - org.openrewrite.maven.UpgradeDependencyVersion:
-      groupId: 'org.apache.camel.springboot'
-      artifactId: 'camel-spring-boot-dependencies'
-      newVersion: @camel-spring-boot-version@
   - org.openrewrite.maven.UpgradeDependencyVersion:
       groupId: org.springframework.boot
       artifactId: "*"
@@ -93,3 +78,35 @@ recipeList:
   - org.apache.camel.upgrade.customRecipes.PropertiesAndYamlKeyUpdate:
       oldPropertyKey: camel.springboot.warn-on-early-shutdown
       newPropertyKey: camel.main.warn-on-early-shutdown
+  # Update property-managed BOMs even when the Maven repository lacks artifact metadata.
+  - org.openrewrite.maven.ChangePropertyValue:
+      key: camel-spring-boot-version
+      newValue: @camel-spring-boot-version@
+  - org.openrewrite.maven.ChangePropertyValue:
+      key: camel-spring-boot.version
+      newValue: @camel-spring-boot-version@
+  - org.openrewrite.maven.ChangePropertyValue:
+      key: camel.springboot.version
+      newValue: @camel-spring-boot-version@
+  - org.openrewrite.maven.ChangePropertyValue:
+      key: camel.spring.boot-version
+      newValue: @camel-spring-boot-version@
+  - org.openrewrite.maven.UpgradeDependencyVersion:
+      groupId: 'com.redhat.camel.springboot.platform'
+      artifactId: 'camel-spring-boot-bom'
+      newVersion: @camel-spring-boot-version@
+  - org.openrewrite.maven.UpgradeDependencyVersion:
+      groupId: 'org.apache.camel.springboot'
+      artifactId: '*'
+      newVersion: @camel-spring-boot-version@
+  - org.openrewrite.maven.UpgradeParentVersion:
+      groupId: 'org.apache.camel.springboot'
+      artifactId: '*'
+      newVersion: @camel-spring-boot-version@
+  - org.apache.camel.upgrade.AlignCamelVersions
+  - org.openrewrite.maven.ChangePropertyValue:
+      key: spring-boot-version
+      newValue: @spring-boot-version@
+  - org.openrewrite.maven.ChangePropertyValue:
+      key: spring.boot-version
+      newValue: @spring-boot-version@
