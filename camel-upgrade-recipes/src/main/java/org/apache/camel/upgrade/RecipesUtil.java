@@ -22,6 +22,7 @@ import org.openrewrite.java.search.UsesType;
 import org.openrewrite.java.tree.*;
 import org.openrewrite.marker.Markers;
 import org.openrewrite.marker.SearchResult;
+import org.openrewrite.xml.XmlIsoVisitor;
 import org.openrewrite.xml.tree.Xml;
 import org.openrewrite.yaml.YamlIsoVisitor;
 import org.openrewrite.yaml.tree.Yaml;
@@ -82,6 +83,68 @@ public class RecipesUtil {
                     .anyMatch(RecipesUtil::hasCamelRootKey);
         }
         return false;
+    }
+
+    // ---------------- Camel XML DSL precondition
+    private static final Set<String> CAMEL_XML_DSL_ROOT_TAGS = Set.of(
+            "camel", "routes", "route",
+            "routeConfigurations", "routeConfiguration",
+            "routeTemplates", "routeTemplate",
+            "templatedRoutes", "templatedRoute",
+            "rests", "rest", "restConfiguration",
+            "camelContext", "routeContext", "bean", "beans");
+
+    // Elements that only ever appear in a Camel document, wherever they happen to be nested
+    private static final Set<String> CAMEL_CONTEXT_TAGS = Set.of("camelContext", "routeContext");
+
+    private static final String CAMEL_NAMESPACE = "camel.apache.org";
+
+    private static final String SPRING_BEANS_NAMESPACE = "springframework.org/schema/beans";
+
+    /**
+     * Matches documents whose root element belongs to the Camel XML DSL, so that Simple expressions are
+     * not rewritten in unrelated XML such as Spring bean definitions, where ${...} is a property placeholder.
+     */
+    public static TreeVisitor<?, ExecutionContext> camelXmlDslPrecondition() {
+        return new XmlIsoVisitor<ExecutionContext>() {
+            @Override
+            public Xml.Document visitDocument(Xml.Document document, ExecutionContext ctx) {
+                if (isCamelXmlDsl(document.getRoot())) {
+                    return SearchResult.found(document);
+                }
+                return document;
+            }
+        };
+    }
+
+    public static boolean isCamelXmlDsl(Xml.@Nullable Tag root) {
+        if (root == null) {
+            return false;
+        }
+
+        // A Camel namespace or a Camel context element is conclusive wherever it sits in the document.
+        // This is what makes the classic Spring and Blueprint layouts work, where a <camelContext> is
+        // nested in a <beans> or <blueprint> root that carries a foreign namespace.
+        if (hasCamelMarker(root)) {
+            return true;
+        }
+
+        // Otherwise fall back on the root element. Camel XML is frequently written without any
+        // namespace, but <bean> and <beans> are shared with Spring, whose namespace rules them out.
+        return !declaresNamespace(root, SPRING_BEANS_NAMESPACE) && CAMEL_XML_DSL_ROOT_TAGS.contains(root.getName());
+    }
+
+    private static boolean hasCamelMarker(Xml.Tag tag) {
+        if (declaresNamespace(tag, CAMEL_NAMESPACE) || CAMEL_CONTEXT_TAGS.contains(tag.getName())) {
+            return true;
+        }
+        return tag.getChildren().stream().anyMatch(RecipesUtil::hasCamelMarker);
+    }
+
+    private static boolean declaresNamespace(Xml.Tag root, String namespaceFragment) {
+        return root.getAttributes().stream()
+                .anyMatch(a -> a.getKeyAsString().startsWith("xmlns")
+                               && a.getValueAsString().contains(namespaceFragment));
     }
 
     //---------------- annotations helpers

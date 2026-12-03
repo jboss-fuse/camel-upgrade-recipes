@@ -1,5 +1,14 @@
 = Camel Upgrade Recipes - Release notes
 
+== 4.18.6
+
+The latest Camel and Camel Spring Boot recipes include the 4.18.6 patch migrations.
+The Spring Boot recipe updates Red Hat BOM imports with literal versions or with the supported Camel Spring Boot version properties.
+Camel Core and Camel Spring Boot use their independently configured release versions.
+
+* CXF and CXF REST migrate legacy operation headers in Java, XML and YAML routes and rename the corresponding Endpoint DSL accessors. Files that mix old and new header names may require manual review.
+* JAXB header settings, legacy Netty payload helper calls, and affected dynamic endpoint options receive review comments for application-specific changes.
+
 == 4.18.0
 
 === Summary

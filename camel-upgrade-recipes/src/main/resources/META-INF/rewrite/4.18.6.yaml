@@ -1,0 +1,83 @@
+#
+# Licensed to the Apache Software Foundation (ASF) under one or more
+# contributor license agreements.  See the NOTICE file distributed with
+# this work for additional information regarding copyright ownership.
+# The ASF licenses this file to You under the Apache License, Version 2.0
+# (the "License"); you may not use this file except in compliance with
+# the License.  You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
+# https://camel.apache.org/manual/camel-4x-upgrade-guide-4_18.html
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: org.apache.camel.upgrade.camel418_6.CamelMigrationRecipe
+displayName: Migrates `camel 4.18.5` application to `camel 4.18.6`
+description: Migrates `camel 4.18.5` application to `camel 4.18.6`.
+recipeList:
+  - org.apache.camel.upgrade.camel418_6.flagJaxbPartClassHeaders
+  - org.apache.camel.upgrade.camel418_6.flagNettyPayloadHelperWithoutEndpoint
+  - org.apache.camel.upgrade.camel418_6.flagDynamicEndpointOptionValues
+---
+## https://github.com/apache/camel/blob/main/docs/user-manual/modules/ROOT/pages/camel-4x-upgrade-guide-4_18.adoc#camel-jaxb---the-part-class-and-namespace-headers-are-used-only-when-allowed
+type: specs.openrewrite.org/v1beta/recipe
+name: org.apache.camel.upgrade.camel418_6.flagJaxbPartClassHeaders
+displayName: Flag the camel-jaxb part class and namespace headers where a route sets them
+description: >-
+  CAMEL-27052: the JAXB data format uses the CamelJaxbPartClass and CamelJaxbPartNamespace
+  headers only when its new allowPartClassFromHeader option is true. This adds a review comment where a route sets
+  one of the headers.
+preconditions:
+  - org.openrewrite.java.dependencies.search.ModuleHasDependency:
+      groupIdPattern: org.apache.camel
+      artifactIdPattern: camel-jaxb
+recipeList:
+  - org.apache.camel.upgrade.camel418_6.FlagHeaderWhenSet:
+      headerNames: [CamelJaxbPartClass, CamelJaxbPartNamespace]
+      constantClass: org.apache.camel.converter.jaxb.JaxbConstants
+      constantNames: [JAXB_PART_CLASS, JAXB_PART_NAMESPACE]
+      comment: " CAMEL-27052: since Camel 4.18.6 the JAXB data format ignores this header unless its allowPartClassFromHeader option is true (xml.in/xml.out.allowPartClassFromHeader with REST binding); otherwise its partClass and partNamespace apply."
+---
+## https://github.com/apache/camel/blob/main/docs/user-manual/modules/ROOT/pages/camel-4x-upgrade-guide-4_18.adoc#camel-netty---transferexchange-requires-explicit-endpoint-configuration
+type: specs.openrewrite.org/v1beta/recipe
+name: org.apache.camel.upgrade.camel418_6.flagNettyPayloadHelperWithoutEndpoint
+displayName: Flag the NettyPayloadHelper setIn and setOut calls without an endpoint
+description: >-
+  CAMEL-26587: NettyPayloadHelper.setIn(Exchange, Object) and setOut(Exchange, Object) are
+  deprecated and no longer unmarshal a DefaultExchangeHolder; the new overloads take the NettyEndpoint, whose
+  transferExchange option decides. Which endpoint to pass is up to the calling code, so this adds a review comment
+  where the old methods are called.
+preconditions:
+  - org.openrewrite.java.dependencies.search.ModuleHasDependency:
+      groupIdPattern: org.apache.camel
+      artifactIdPattern: camel-netty*
+recipeList:
+  - org.apache.camel.upgrade.camel418_6.FlagMethodUse:
+      methodPattern: org.apache.camel.component.netty.NettyPayloadHelper setIn(org.apache.camel.Exchange, java.lang.Object)
+      comment: " CAMEL-26587: since Camel 4.18.6 this method no longer unmarshals a DefaultExchangeHolder: call the overload that takes the NettyEndpoint, whose transferExchange option decides."
+  - org.apache.camel.upgrade.camel418_6.FlagMethodUse:
+      methodPattern: org.apache.camel.component.netty.NettyPayloadHelper setOut(org.apache.camel.Exchange, java.lang.Object)
+      comment: " CAMEL-26587: since Camel 4.18.6 this method no longer unmarshals a DefaultExchangeHolder: call the overload that takes the NettyEndpoint, whose transferExchange option decides."
+---
+## https://github.com/apache/camel/blob/main/docs/user-manual/modules/ROOT/pages/camel-4x-upgrade-guide-4_18.adoc#camel-core---option-values-of-a-dynamic-endpoint-are-bound-as-literal-text
+type: specs.openrewrite.org/v1beta/recipe
+name: org.apache.camel.upgrade.camel418_6.flagDynamicEndpointOptionValues
+displayName: Flag the option values of dynamic endpoints that are now bound as literal text
+description: >-
+  CAMEL-27160: the options of an endpoint that toD, enrich, pollEnrich, wireTap,
+  recipientList, routingSlip or dynamicRouter compute per message are bound as literal text: a #class: or #property:
+  value is not resolved, and a $simple{...} in RAW() is not evaluated. This adds a review comment where such a
+  value is written in the URI of one of these EIPs.
+recipeList:
+  - org.apache.camel.upgrade.camel418_6.FlagEndpointUri:
+      eips: [toD, enrich, pollEnrich, wireTap, recipientList, routingSlip, dynamicRouter]
+      uriPattern: '(?:^|[?&])[^=&?]+=#(?:class|property):|RAW[({][^)}]*\$simple\{'
+      comment: " CAMEL-27160: since Camel 4.18.6 the options of an endpoint computed per message are bound as literal text: #class: and #property: values are not resolved, and $simple{...} in RAW() is not evaluated. Register a bean and refer to it with #bean:, or use a {{...}} property placeholder."
