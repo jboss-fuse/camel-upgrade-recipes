@@ -4,7 +4,7 @@ This project contains recipes to assist in the migration of Camel projects.
 
 You can find the recipes in the src/main/resources/META-INF/rewrite directory.
 
-The names of the recipes correspond to the Camel version they support, formatted as [major].[minor].yaml. To migrate from version X.Y to version A.B, apply all recipes with versions greater than X.Y and less than A.B.
+The names of the recipes correspond to the Camel version they support, formatted as [major].[minor].yaml or [major].[minor].[patch].yaml. To migrate from version X.Y to version A.B, apply all recipes with versions greater than X.Y and less than or equal to A.B.
 For example, to migrate from version 3.8 to 4.4, you need to apply the recipes `*4.0.yaml*` and `*4.4.yaml*`.
 
 Special recipes `latest.yaml` and `4.10LTS.yaml` (or other lts version in the future) can be used for migration to the latest version.
@@ -31,12 +31,12 @@ To apply specific recipes you can use the following script:
 
 $ mvn -U org.openrewrite.maven:rewrite-maven-plugin:6.0.4:run \
 -Drewrite.recipeArtifactCoordinates=org.apache.camel.upgrade:camel-upgrade-recipes:4.8.0 \
--DactiveRecipes=org.apache.camel.upgrade.camel44.CamelMigrationRecipe,org.apache.camel.upgrade.camel45.CamelMigrationRecipe
+-Drewrite.activeRecipes=org.apache.camel.upgrade.camel44.CamelMigrationRecipe,org.apache.camel.upgrade.camel45.CamelMigrationRecipe
 ```
 
 [WARNING]
 ====
-This project is not meant for migration of an application based on Camel-Quarkus. Use https://github.com/quarkusio/quarkus/wiki/Migration-Guide-3.0[Quakus migration guide] instead.
+This project is not meant for migration of an application based on Camel-Quarkus. Use https://github.com/quarkusio/quarkus/wiki/Migration-Guide-3.0[Quarkus migration guide] instead.
 ====
 
 == JUnit testing
@@ -49,7 +49,7 @@ Libraries are not packed into the installed jar.
 == Test jar
 
 Project installs also test classes into a `test-jar` artifact.
-This allows other projects (like https://github.com/quarkusio/quarkus-updates/[quarkus-updates]) to ruse the tests.
+This allows other projects (like https://github.com/quarkusio/quarkus-updates/[quarkus-updates]) to reuse the tests.
 
 == Releasing
 
@@ -63,8 +63,8 @@ Check that everything is alright and run:
 ./mvnw release:prepare -Prelease \
   -DreleaseVersion=<CAMEL_UPGRADE_RECIPES_RELEASE_VERSION> \
   -DdevelopmentVersion=<next_snapshot> \
-  -Dtag=<CAMEL_UPGRADE_RECIPES_RELEASE_VERSION>
-  -Dusername=<asf_username>
+  -Dtag=<CAMEL_UPGRADE_RECIPES_RELEASE_VERSION> \
+  -Dusername=<asf_username> \
   -Dpassword=<asf_password>
 ```
 
