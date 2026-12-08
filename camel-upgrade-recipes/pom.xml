@@ -76,7 +76,14 @@
         <dependency>
             <groupId>org.openrewrite.recipe</groupId>
             <artifactId>rewrite-java-dependencies</artifactId>
-            <scope>provided</scope>
+            <scope>runtime</scope>
+            <exclusions>
+                <!-- The user's OpenRewrite plugin supplies the engine. -->
+                <exclusion>
+                    <groupId>org.openrewrite</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>org.openrewrite</groupId>
