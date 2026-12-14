@@ -116,7 +116,7 @@
 
         <!-- versions for camel-spring-boot -->
         <spring-boot-version>3.5.16</spring-boot-version>
-        <springframework-version>6.2.18</springframework-version>
+        <springframework-version>6.2.19</springframework-version>
 
         <rewrite-recipe-bom.version>3.24.0</rewrite-recipe-bom.version>
 
